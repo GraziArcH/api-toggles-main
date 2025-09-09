@@ -1,0 +1,2368 @@
+openapi: 3.0.3
+info:
+  title: Toggles API
+  description: Complete API for toggle management following the Versatus Framework specifications. Supports full CRUD operations for toggles with proper validation, authentication, and comprehensive endpoints for toggle evaluation, versioning, and value management.
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@versatus.com
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token with 'api-toggles' scope required
+
+  schemas:
+    Toggle:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the toggle
+        name:
+          type: string
+          description: Name of the toggle
+        description:
+          type: string
+          nullable: true
+          description: Optional description of the toggle
+        enabled:
+          type: boolean
+          description: Control field for toggle activation
+        isActive:
+          type: boolean
+          description: Current status of the toggle
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+        createdBy:
+          type: integer
+          description: ID of the user who created the toggle
+        currentVersion:
+          type: integer
+          description: Current version number of the toggle
+        deactivatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Deactivation timestamp (if applicable)
+        deactivatedBy:
+          type: integer
+          nullable: true
+          description: ID of the user who deactivated the toggle (if applicable)
+
+    ToggleVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the toggle version
+        toggleId:
+          type: integer
+          description: ID of the parent toggle
+        version:
+          type: integer
+          description: Version number
+        description:
+          type: string
+          nullable: true
+          description: Description of this version
+        isCurrent:
+          type: boolean
+          description: Whether this is the current version
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        createdBy:
+          type: integer
+          description: ID of the user who created this version
+
+    ToggleValue:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the toggle value
+        toggleVersionId:
+          type: integer
+          description: ID of the toggle version
+        environmentId:
+          type: integer
+          nullable: true
+          description: Environment ID (if scoped to environment)
+        tagId:
+          type: integer
+          nullable: true
+          description: Tag ID (if scoped to tag)
+        userId:
+          type: integer
+          nullable: true
+          description: User ID (if scoped to user)
+        status:
+          type: boolean
+          description: Status of the toggle for this scope
+        createdBy:
+          type: integer
+          description: ID of the user who set this value
+        reason:
+          type: string
+          nullable: true
+          description: Reason for setting this value
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        isActive:
+          type: boolean
+          description: Whether this value is currently active
+
+    ToggleValueResult:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+          description: Whether the toggle is active
+        details:
+          type: object
+          description: Detailed information about the toggle evaluation
+        evaluatedAt:
+          type: string
+          format: date-time
+          description: When the evaluation was performed
+
+    ToggleHistoryEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the history entry
+        toggleId:
+          type: integer
+          description: ID of the toggle
+        toggleName:
+          type: string
+          description: Name of the toggle
+        environmentId:
+          type: integer
+          nullable: true
+          description: Environment ID (if applicable)
+        tagId:
+          type: integer
+          nullable: true
+          description: Tag ID (if applicable)
+        userId:
+          type: integer
+          nullable: true
+          description: User ID (if applicable)
+        status:
+          type: boolean
+          description: Status that was set
+        previousStatus:
+          type: boolean
+          nullable: true
+          description: Previous status (for UPDATE operations)
+        operation:
+          type: string
+          enum: [CREATE, UPDATE, DELETE]
+          description: Type of operation performed
+        reason:
+          type: string
+          nullable: true
+          description: Reason for the change
+        createdBy:
+          type: integer
+          description: ID of the user who made the change
+        createdAt:
+          type: string
+          format: date-time
+          description: When the change was made
+
+    ActiveToggle:
+      type: object
+      properties:
+        toggleId:
+          type: integer
+          description: ID of the toggle
+        toggleName:
+          type: string
+          description: Name of the toggle
+        environmentId:
+          type: integer
+          nullable: true
+          description: Environment ID
+        tagId:
+          type: integer
+          nullable: true
+          description: Tag ID (if applicable)
+        active:
+          type: boolean
+          description: Whether the toggle is active
+
+    Environment:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the environment
+        name:
+          type: string
+          description: Name of the environment
+        mnemonic:
+          type: string
+          description: Short mnemonic code for the environment
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    Tag:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the tag
+        name:
+          type: string
+          description: Name of the tag
+        createdAt:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updatedAt:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+          description: Overall health status
+        timestamp:
+          type: string
+          format: date-time
+          description: When the health check was performed
+        database:
+          type: object
+          properties:
+            status:
+              type: string
+              enum: [connected, disconnected]
+            responseTime:
+              type: number
+              description: Database response time in milliseconds
+        uptime:
+          type: number
+          description: Application uptime in seconds
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Error message
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          description: Response data
+
+paths:
+  /toggles:
+    get:
+      summary: List all toggles
+      description: Retrieves a list of all available toggles in the system
+      tags:
+        - Toggles
+      responses:
+        '200':
+          description: Toggles retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Toggle'
+        '401':
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                no_token:
+                  value:
+                    success: false
+                    message: "Token não fornecido"
+                invalid_token:
+                  value:
+                    success: false
+                    message: "Token inválido"
+                insufficient_scope:
+                  value:
+                    success: false
+                    message: "Token não possui escopo necessário"
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  value:
+                    success: false
+                    message: "Erro ao validar o token de autenticação"
+                server_error:
+                  value:
+                    success: false
+                    message: "Internal server error"
+
+    post:
+      summary: Create a new toggle
+      description: Creates a new toggle with the specified name
+      tags:
+        - Toggles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                  description: Name of the toggle
+                  example: "new_feature_toggle"
+      responses:
+        '201':
+          description: Toggle created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Toggle'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                name_required:
+                  value:
+                    success: false
+                    message: "Name is required"
+                name_too_short:
+                  value:
+                    success: false
+                    message: "Name must have at least 3 characters"
+                name_too_long:
+                  value:
+                    success: false
+                    message: "Name must have at most 100 characters"
+                name_empty:
+                  value:
+                    success: false
+                    message: "Name cannot be empty"
+                name_not_text:
+                  value:
+                    success: false
+                    message: "Name must be text"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          $ref: '#/paths/~1toggles/get/responses/404'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                create_error:
+                  value:
+                    success: false
+                    message: "Error creating toggle: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/{id}:
+    get:
+      summary: Get toggle details
+      description: Retrieves detailed information about a specific toggle by its ID
+      tags:
+        - Toggles
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the toggle to retrieve
+          example: 123
+      responses:
+        '200':
+          description: Toggle details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Toggle'
+        '400':
+          description: Invalid toggle ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid toggle ID"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Toggle not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                toggle_not_found:
+                  value:
+                    success: false
+                    message: "Toggle not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+    delete:
+      summary: Delete a toggle
+      description: Deletes a toggle by its ID (soft delete to preserve history)
+      tags:
+        - Toggles
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the toggle to delete
+          example: 123
+      responses:
+        '200':
+          description: Toggle deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Toggle deleted successfully"
+        '400':
+          description: Invalid toggle ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid toggle ID"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Toggle not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                delete_error:
+                  value:
+                    success: false
+                    message: "Error deleting toggle: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/name/{name}:
+    get:
+      summary: Get toggle by name
+      description: Retrieves detailed information about a specific toggle by its name
+      tags:
+        - Toggles
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Name of the toggle to retrieve
+          example: "new_feature_toggle"
+      responses:
+        '200':
+          description: Toggle details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Toggle'
+        '400':
+          description: Invalid toggle name
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Toggle name is required and must be a string"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Toggle not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                toggle_not_found:
+                  value:
+                    success: false
+                    message: "Toggle not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/{id}/versions:
+    post:
+      summary: Create a new toggle version
+      description: Creates a new version for an existing toggle
+      tags:
+        - Toggle Versions
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the toggle to create a version for
+          example: 123
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - description
+                - makeCurrent
+              properties:
+                description:
+                  type: string
+                  minLength: 3
+                  maxLength: 255
+                  description: Description of the new version
+                  example: "Version 2.0 with improved performance"
+                makeCurrent:
+                  type: boolean
+                  description: Whether to make this version the current one
+                  example: true
+      responses:
+        '201':
+          description: Toggle version created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      versionId:
+                        type: integer
+                        description: ID of the newly created version
+                        example: 456
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_toggle_id:
+                  value:
+                    success: false
+                    message: "Invalid toggle ID"
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                description_required:
+                  value:
+                    success: false
+                    message: "Description is required"
+                description_too_short:
+                  value:
+                    success: false
+                    message: "Description must have at least 3 characters"
+                description_too_long:
+                  value:
+                    success: false
+                    message: "Description must have at most 255 characters"
+                description_empty:
+                  value:
+                    success: false
+                    message: "Description cannot be empty"
+                description_not_text:
+                  value:
+                    success: false
+                    message: "Description must be text"
+                make_current_required:
+                  value:
+                    success: false
+                    message: "Make current is required"
+                make_current_not_boolean:
+                  value:
+                    success: false
+                    message: "Make current must be a boolean"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                create_version_error:
+                  value:
+                    success: false
+                    message: "Error creating toggle version: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/value:
+    get:
+      summary: Get toggle value
+      description: Retrieves the current value of a toggle for a specific scope
+      tags:
+        - Toggle Values
+      parameters:
+        - name: toggleName
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Name of the toggle
+          example: "new_feature_toggle"
+        - name: environmentId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Environment ID for scope filtering
+          example: 1
+        - name: tagId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Tag ID for scope filtering
+          example: 2
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: User ID for scope filtering
+          example: 123
+      responses:
+        '200':
+          description: Toggle value retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      value:
+                        type: boolean
+                        description: Current value of the toggle
+                        example: true
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                toggle_name_required:
+                  value:
+                    success: false
+                    message: "Toggle name is required"
+                toggle_name_empty:
+                  value:
+                    success: false
+                    message: "Toggle name cannot be empty"
+                toggle_name_not_text:
+                  value:
+                    success: false
+                    message: "Toggle name must be text"
+                environment_id_not_number:
+                  value:
+                    success: false
+                    message: "Environment ID must be a number"
+                tag_id_not_number:
+                  value:
+                    success: false
+                    message: "Tag ID must be a number"
+                user_id_not_number:
+                  value:
+                    success: false
+                    message: "User ID must be a number"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                get_value_error:
+                  value:
+                    success: false
+                    message: "Error getting toggle value: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+    post:
+      summary: Set toggle value
+      description: Sets the value of a toggle for a specific scope
+      tags:
+        - Toggle Values
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toggleVersionId
+                - status
+              properties:
+                toggleVersionId:
+                  type: integer
+                  description: ID of the toggle version
+                  example: 456
+                environmentId:
+                  type: integer
+                  description: Environment ID for scope (optional)
+                  example: 1
+                tagId:
+                  type: integer
+                  description: Tag ID for scope (optional)
+                  example: 2
+                userId:
+                  type: integer
+                  description: User ID for scope (optional)
+                  example: 123
+                status:
+                  type: boolean
+                  description: Status to set for the toggle
+                  example: true
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 255
+                  description: Reason for setting this value (optional)
+                  example: "Enabling feature for beta users"
+              anyOf:
+                - required: [environmentId]
+                - required: [tagId]
+                - required: [userId]
+      responses:
+        '200':
+          description: Toggle value set successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      valueId:
+                        type: integer
+                        description: ID of the toggle value record
+                        example: 789
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                toggle_version_id_required:
+                  value:
+                    success: false
+                    message: "Toggle version ID is required"
+                toggle_version_id_not_number:
+                  value:
+                    success: false
+                    message: "Toggle version ID must be a number"
+                environment_id_not_number:
+                  value:
+                    success: false
+                    message: "Environment ID must be a number"
+                tag_id_not_number:
+                  value:
+                    success: false
+                    message: "Tag ID must be a number"
+                user_id_not_number:
+                  value:
+                    success: false
+                    message: "User ID must be a number"
+                status_required:
+                  value:
+                    success: false
+                    message: "Status is required"
+                status_not_boolean:
+                  value:
+                    success: false
+                    message: "Status must be a boolean"
+                reason_not_text:
+                  value:
+                    success: false
+                    message: "Reason must be text"
+                reason_too_short:
+                  value:
+                    success: false
+                    message: "Reason must have at least 3 characters"
+                reason_too_long:
+                  value:
+                    success: false
+                    message: "Reason must have at most 255 characters"
+                missing_scope:
+                  value:
+                    success: false
+                    message: "At least one of environmentId, tagId, or userId must be provided"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                set_value_error:
+                  value:
+                    success: false
+                    message: "Error setting toggle value: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/value/details:
+    get:
+      summary: Get detailed toggle value information
+      description: Retrieves detailed information about a toggle value including evaluation context
+      tags:
+        - Toggle Values
+      parameters:
+        - name: toggleName
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Name of the toggle
+          example: "new_feature_toggle"
+        - name: environmentId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Environment ID for scope filtering
+          example: 1
+        - name: tagId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Tag ID for scope filtering
+          example: 2
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: User ID for scope filtering
+          example: 123
+      responses:
+        '200':
+          description: Toggle value details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/ToggleValueResult'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                toggle_name_required:
+                  value:
+                    success: false
+                    message: "Toggle name is required"
+                toggle_name_empty:
+                  value:
+                    success: false
+                    message: "Toggle name cannot be empty"
+                toggle_name_not_text:
+                  value:
+                    success: false
+                    message: "Toggle name must be text"
+                environment_id_not_number:
+                  value:
+                    success: false
+                    message: "Environment ID must be a number"
+                tag_id_not_number:
+                  value:
+                    success: false
+                    message: "Tag ID must be a number"
+                user_id_not_number:
+                  value:
+                    success: false
+                    message: "User ID must be a number"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                get_details_error:
+                  value:
+                    success: false
+                    message: "Error getting toggle value details: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/value/deactivate:
+    post:
+      summary: Deactivate toggle value
+      description: Deactivates a toggle value for a specific scope (sets status to false)
+      tags:
+        - Toggle Values
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - toggleVersionId
+              properties:
+                toggleVersionId:
+                  type: integer
+                  description: ID of the toggle version
+                  example: 456
+                environmentId:
+                  type: integer
+                  description: Environment ID for scope (optional)
+                  example: 1
+                tagId:
+                  type: integer
+                  description: Tag ID for scope (optional)
+                  example: 2
+                userId:
+                  type: integer
+                  description: User ID for scope (optional)
+                  example: 123
+                status:
+                  type: boolean
+                  default: false
+                  description: Status (automatically set to false for deactivation)
+                reason:
+                  type: string
+                  minLength: 3
+                  maxLength: 255
+                  description: Reason for deactivating this value (optional)
+                  example: "Deactivating due to reported issues"
+              anyOf:
+                - required: [environmentId]
+                - required: [tagId]
+                - required: [userId]
+      responses:
+        '200':
+          description: Toggle value deactivated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      valueId:
+                        type: integer
+                        description: ID of the toggle value record
+                        example: 789
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                toggle_version_id_required:
+                  value:
+                    success: false
+                    message: "Toggle version ID is required"
+                toggle_version_id_not_number:
+                  value:
+                    success: false
+                    message: "Toggle version ID must be a number"
+                environment_id_not_number:
+                  value:
+                    success: false
+                    message: "Environment ID must be a number"
+                tag_id_not_number:
+                  value:
+                    success: false
+                    message: "Tag ID must be a number"
+                user_id_not_number:
+                  value:
+                    success: false
+                    message: "User ID must be a number"
+                reason_not_text:
+                  value:
+                    success: false
+                    message: "Reason must be text"
+                reason_too_short:
+                  value:
+                    success: false
+                    message: "Reason must have at least 3 characters"
+                reason_too_long:
+                  value:
+                    success: false
+                    message: "Reason must have at most 255 characters"
+                missing_scope:
+                  value:
+                    success: false
+                    message: "At least one of environmentId, tagId, or userId must be provided"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                deactivate_error:
+                  value:
+                    success: false
+                    message: "Error deactivating toggle value: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/{name}/evaluate:
+    get:
+      summary: Evaluate toggle for user
+      description: Evaluates whether a toggle is active for a specific user in a given context
+      tags:
+        - Toggle Evaluation
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Name of the toggle to evaluate
+          example: "new_feature_toggle"
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: User ID for evaluation
+          example: 123
+        - name: environmentId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Environment ID for evaluation context
+          example: 1
+        - name: tagId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Tag ID for evaluation context
+          example: 2
+      responses:
+        '200':
+          description: Toggle evaluation completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      isActive:
+                        type: boolean
+                        description: Whether the toggle is active for the user
+                        example: true
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                toggle_name_required:
+                  value:
+                    success: false
+                    message: "Toggle name is required"
+                toggle_name_empty:
+                  value:
+                    success: false
+                    message: "Toggle name cannot be empty"
+                toggle_name_not_text:
+                  value:
+                    success: false
+                    message: "Toggle name must be text"
+                user_id_required:
+                  value:
+                    success: false
+                    message: "User ID is required"
+                user_id_not_number:
+                  value:
+                    success: false
+                    message: "User ID must be a number"
+                environment_id_not_number:
+                  value:
+                    success: false
+                    message: "Environment ID must be a number"
+                tag_id_not_number:
+                  value:
+                    success: false
+                    message: "Tag ID must be a number"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                evaluate_error:
+                  value:
+                    success: false
+                    message: "Error evaluating toggle: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/history:
+    get:
+      summary: Get toggle history
+      description: Retrieves the change history for toggles with optional filtering
+      tags:
+        - Toggle History
+      parameters:
+        - name: toggleName
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Name of the toggle to get history for
+          example: "new_feature_toggle"
+        - name: startDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: Start date for history filtering (ISO format)
+          example: "2024-01-01T00:00:00Z"
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+          description: End date for history filtering (ISO format)
+          example: "2024-12-31T23:59:59Z"
+      responses:
+        '200':
+          description: Toggle history retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ToggleHistoryEntry'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                toggle_name_not_text:
+                  value:
+                    success: false
+                    message: "Toggle name must be text"
+                start_date_invalid:
+                  value:
+                    success: false
+                    message: "Start date must be a valid date"
+                start_date_format:
+                  value:
+                    success: false
+                    message: "Start date must be in ISO format"
+                end_date_invalid:
+                  value:
+                    success: false
+                    message: "End date must be a valid date"
+                end_date_format:
+                  value:
+                    success: false
+                    message: "End date must be in ISO format"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                history_error:
+                  value:
+                    success: false
+                    message: "Error retrieving toggle history: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /toggles/active:
+    get:
+      summary: Get active toggles for user
+      description: Retrieves all active toggles for a specific user in a given context
+      tags:
+        - Toggle Evaluation
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: User ID to get active toggles for
+          example: 123
+        - name: environmentId
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: Environment ID for context
+          example: 1
+        - name: tagId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Tag ID for additional context filtering
+          example: 2
+      responses:
+        '200':
+          description: Active toggles retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ActiveToggle'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                user_id_required:
+                  value:
+                    success: false
+                    message: "User ID is required"
+                user_id_not_number:
+                  value:
+                    success: false
+                    message: "User ID must be a number"
+                environment_id_required:
+                  value:
+                    success: false
+                    message: "Environment ID is required"
+                environment_id_not_number:
+                  value:
+                    success: false
+                    message: "Environment ID must be a number"
+                tag_id_not_number:
+                  value:
+                    success: false
+                    message: "Tag ID must be a number"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: User ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                active_toggles_error:
+                  value:
+                    success: false
+                    message: "Error retrieving active toggles: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /environments:
+    get:
+      summary: List all environments
+      description: Retrieves a list of all available environments in the system
+      tags:
+        - Environments
+      responses:
+        '200':
+          description: Environments retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Environment'
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          $ref: '#/paths/~1toggles/get/responses/404'
+        '500':
+          $ref: '#/paths/~1toggles/get/responses/500'
+
+    post:
+      summary: Create a new environment
+      description: Creates a new environment with the specified name and mnemonic
+      tags:
+        - Environments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - mnemonic
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 20
+                  description: Name of the environment
+                  example: "Production"
+                mnemonic:
+                  type: string
+                  minLength: 2
+                  maxLength: 20
+                  description: Short mnemonic code for the environment
+                  example: "PROD"
+      responses:
+        '201':
+          description: Environment created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Environment'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                name_required:
+                  value:
+                    success: false
+                    message: "Nome é obrigatório"
+                name_too_short:
+                  value:
+                    success: false
+                    message: "Nome deve ter no mínimo 3 caracteres"
+                name_too_long:
+                  value:
+                    success: false
+                    message: "Nome deve ter no máximo 20 caracteres"
+                name_empty:
+                  value:
+                    success: false
+                    message: "Nome não pode ser vazio"
+                name_not_text:
+                  value:
+                    success: false
+                    message: "Nome deve ser um texto"
+                mnemonic_required:
+                  value:
+                    success: false
+                    message: "Mnemônico é obrigatório"
+                mnemonic_too_short:
+                  value:
+                    success: false
+                    message: "Mnemônico deve ter no mínimo 2 caracteres"
+                mnemonic_too_long:
+                  value:
+                    success: false
+                    message: "Mnemônico deve ter no máximo 20 caracteres"
+                mnemonic_empty:
+                  value:
+                    success: false
+                    message: "Mnemônico não pode ser vazio"
+                mnemonic_not_text:
+                  value:
+                    success: false
+                    message: "Mnemônico deve ser um texto"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          $ref: '#/paths/~1toggles/get/responses/404'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                create_error:
+                  value:
+                    success: false
+                    message: "Error creating environment: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /environments/{id}:
+    get:
+      summary: Get environment details
+      description: Retrieves detailed information about a specific environment by its ID
+      tags:
+        - Environments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the environment to retrieve
+          example: 1
+      responses:
+        '200':
+          description: Environment details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Environment'
+        '400':
+          description: Invalid environment ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid environment ID"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Environment not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                environment_not_found:
+                  value:
+                    success: false
+                    message: "Environment not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          $ref: '#/paths/~1toggles/get/responses/500'
+
+    put:
+      summary: Update an environment
+      description: Updates an existing environment's information
+      tags:
+        - Environments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the environment to update
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 50
+                  description: Name of the environment
+                  example: "Production Updated"
+                mnemonic:
+                  type: string
+                  minLength: 2
+                  maxLength: 20
+                  description: Short mnemonic code for the environment
+                  example: "PROD"
+      responses:
+        '200':
+          description: Environment updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Environment'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_environment_id:
+                  value:
+                    success: false
+                    message: "Invalid environment ID"
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                name_too_short:
+                  value:
+                    success: false
+                    message: "Nome deve ter no mínimo 3 caracteres"
+                name_too_long:
+                  value:
+                    success: false
+                    message: "Nome deve ter no máximo 50 caracteres"
+                name_empty:
+                  value:
+                    success: false
+                    message: "Nome não pode ser vazio"
+                name_not_text:
+                  value:
+                    success: false
+                    message: "Nome deve ser um texto"
+                mnemonic_too_short:
+                  value:
+                    success: false
+                    message: "Mnemônico deve ter no mínimo 2 caracteres"
+                mnemonic_too_long:
+                  value:
+                    success: false
+                    message: "Mnemônico deve ter no máximo 20 caracteres"
+                mnemonic_empty:
+                  value:
+                    success: false
+                    message: "Mnemônico não pode ser vazio"
+                mnemonic_not_text:
+                  value:
+                    success: false
+                    message: "Mnemônico deve ser um texto"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Environment not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                environment_not_found:
+                  value:
+                    success: false
+                    message: "Environment not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                update_error:
+                  value:
+                    success: false
+                    message: "Error updating environment: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+    delete:
+      summary: Delete an environment
+      description: Deletes an environment by its ID (soft delete to preserve history)
+      tags:
+        - Environments
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the environment to delete
+          example: 1
+      responses:
+        '200':
+          description: Environment deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Environment deleted successfully"
+        '400':
+          description: Invalid environment ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid environment ID"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Environment not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                environment_not_found:
+                  value:
+                    success: false
+                    message: "Environment not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                delete_error:
+                  value:
+                    success: false
+                    message: "Error deleting environment: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /tags:
+    get:
+      summary: List all tags
+      description: Retrieves a list of all available tags in the system
+      tags:
+        - Tags
+      responses:
+        '200':
+          description: Tags retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Tag'
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          $ref: '#/paths/~1toggles/get/responses/404'
+        '500':
+          $ref: '#/paths/~1toggles/get/responses/500'
+
+    post:
+      summary: Create a new tag
+      description: Creates a new tag with the specified name
+      tags:
+        - Tags
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 20
+                  description: Name of the tag
+                  example: "beta-users"
+      responses:
+        '201':
+          description: Tag created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Tag'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                name_required:
+                  value:
+                    success: false
+                    message: "Nome é obrigatório"
+                name_too_short:
+                  value:
+                    success: false
+                    message: "Nome deve ter no mínimo 3 caracteres"
+                name_too_long:
+                  value:
+                    success: false
+                    message: "Nome deve ter no máximo 20 caracteres"
+                name_empty:
+                  value:
+                    success: false
+                    message: "Nome não pode ser vazio"
+                name_not_text:
+                  value:
+                    success: false
+                    message: "Nome deve ser um texto"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          $ref: '#/paths/~1toggles/get/responses/404'
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                create_error:
+                  value:
+                    success: false
+                    message: "Error creating tag: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /tags/{id}:
+    get:
+      summary: Get tag details
+      description: Retrieves detailed information about a specific tag by its ID
+      tags:
+        - Tags
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the tag to retrieve
+          example: 1
+      responses:
+        '200':
+          description: Tag details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Tag'
+        '400':
+          description: Invalid tag ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid tag ID"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Tag not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                tag_not_found:
+                  value:
+                    success: false
+                    message: "Tag not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          $ref: '#/paths/~1toggles/get/responses/500'
+
+    put:
+      summary: Update a tag
+      description: Updates an existing tag's information
+      tags:
+        - Tags
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the tag to update
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 20
+                  description: Name of the tag
+                  example: "beta-users-updated"
+      responses:
+        '200':
+          description: Tag updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/Tag'
+        '400':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                invalid_tag_id:
+                  value:
+                    success: false
+                    message: "Invalid tag ID"
+                invalid_json:
+                  value:
+                    success: false
+                    message: "JSON inválido no corpo da requisição"
+                no_fields_provided:
+                  value:
+                    success: false
+                    message: "Ao menos um campo deve ser fornecido para atualização"
+                name_too_short:
+                  value:
+                    success: false
+                    message: "Nome deve ter no mínimo 3 caracteres"
+                name_too_long:
+                  value:
+                    success: false
+                    message: "Nome deve ter no máximo 20 caracteres"
+                name_empty:
+                  value:
+                    success: false
+                    message: "Nome não pode ser vazio"
+                name_not_text:
+                  value:
+                    success: false
+                    message: "Nome deve ser um texto"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Tag not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                tag_not_found:
+                  value:
+                    success: false
+                    message: "Tag not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                update_error:
+                  value:
+                    success: false
+                    message: "Error updating tag: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+    delete:
+      summary: Delete a tag
+      description: Deletes a tag by its ID (soft delete to preserve history)
+      tags:
+        - Tags
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+          description: ID of the tag to delete
+          example: 1
+      responses:
+        '200':
+          description: Tag deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  message:
+                    type: string
+                    example: "Tag deleted successfully"
+        '400':
+          description: Invalid tag ID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                success: false
+                message: "Invalid tag ID"
+        '401':
+          $ref: '#/paths/~1toggles/get/responses/401'
+        '404':
+          description: Tag not found or user ID not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                tag_not_found:
+                  value:
+                    success: false
+                    message: "Tag not found: [specific error]"
+                user_not_found:
+                  value:
+                    success: false
+                    message: "ID de usuário não encontrado no PGDB."
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                auth_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/auth_error'
+                delete_error:
+                  value:
+                    success: false
+                    message: "Error deleting tag: [specific error]"
+                server_error:
+                  $ref: '#/paths/~1toggles/get/responses/500/content/application~1json/examples/server_error'
+
+  /health:
+    get:
+      summary: Health check
+      description: Returns the health status of the API and its dependencies
+      tags:
+        - Utilities
+      security: []
+      responses:
+        '200':
+          description: Health status retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/HealthStatus'
+        '503':
+          description: Service unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: false
+                  data:
+                    $ref: '#/components/schemas/HealthStatus'
+
+tags:
+  - name: Toggles
+    description: Basic toggle management operations (CRUD)
+  - name: Toggle Versions
+    description: Toggle version management operations
+  - name: Toggle Values
+    description: Toggle value management and scope operations
+  - name: Toggle Evaluation
+    description: Toggle evaluation and active toggle queries
+  - name: Toggle History
+    description: Toggle change history and audit operations
+  - name: Environments
+    description: Environment management operations (CRUD)
+  - name: Tags
+    description: Tag management operations (CRUD)
+  - name: Utilities
+    description: System utilities and health checks

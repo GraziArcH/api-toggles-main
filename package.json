@@ -1,0 +1,64 @@
+{
+  "name": "api-toggles",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "scripts": {
+    "test": "jest",
+    "test:unit": "jest tests/unit",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "dev": "ts-node-dev --files src/app.ts",
+    "build": "tsc --project tsconfig-build.json",
+    "start": "node dist/app.js",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "prettier": "prettier --write \"src/**/*.{ts,js,json,md}\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArcHOffice-Technology/api-toggles.git"
+  },
+  "author": "Johnny Gregorio",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/ArcHOffice-Technology/api-toggles/issues"
+  },
+  "homepage": "https://github.com/ArcHOffice-Technology/api-toggles#readme",
+  "description": "",
+  "dependencies": {
+    "@archoffice/domain-infraestructure": "^2.1.1",
+    "@types/jest": "^29.5.14",
+    "@types/supertest": "^6.0.3",
+    "axios": "^1.9.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.5.0",
+    "express": "^4.16.2",
+    "express-async-errors": "^3.1.1",
+    "jest": "^30.0.0",
+    "joi": "^17.13.3",
+    "jsonwebtoken": "^9.0.2",
+    "supertest": "^7.1.1",
+    "swagger": "^0.7.5",
+    "swagger-ui-express": "^5.0.1",
+    "ts-jest": "^29.4.0",
+    "versatus-arch-framework": "^1.15.7",
+    "yaml": "^2.8.0"
+  },
+  "packageManager": "yarn@4.9.2",
+  "devDependencies": {
+    "@eslint/js": "^9.28.0",
+    "@types/express": "^4",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^24.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.34.0",
+    "@typescript-eslint/parser": "^8.34.0",
+    "eslint": "^9.28.0",
+    "eslint-plugin-prettier": "^5.4.1",
+    "prettier": "^3.5.3",
+    "prettier-eslint": "^16.4.2",
+    "prettier-eslint-cli": "^8.0.1",
+    "ts-node-dev": "^2.0.0",
+    "tsc-alias": "^1.8.16",
+    "typescript": "^5.8.3"
+  }
+}

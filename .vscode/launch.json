@@ -1,0 +1,13 @@
+{
+    "editor.defaultFormatter": "rvest.vs-code-prettier-eslint",
+    "editor.formatOnType": false, // required
+    "editor.formatOnPaste": true, // optional
+    "editor.formatOnSave": true, // optional
+    "editor.formatOnSaveMode": "file", // required to format on save
+    "files.autoSave": "onFocusChange", // optional but recommended
+    "vs-code-prettier-eslint.prettierLast": false, // set as "true" to run 'prettier' last not first,
+    "tabSize": 4, // optional, set your preferred tab size
+    "vs-code-prettier-eslint.enableEslint": true, // enable eslint
+    "vs-code-prettier-eslint.enablePrettier": true, // enable prettier
+    "vs-code-prettier-eslint.enableStylelint": true, // enable stylelint
+}
